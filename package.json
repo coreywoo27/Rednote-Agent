@@ -1,0 +1,15 @@
+{
+  "name": "xhs-ai-ops",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "login": "node login/run.mjs",
+    "browse": "node websurfing/run.mjs",
+    "comment": "node comment/run.mjs",
+    "upload": "node upload/run.mjs",
+    "check": "node --check lib/xhs.mjs && node --check login/run.mjs && node --check websurfing/run.mjs && node --check comment/run.mjs && node --check upload/run.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "^1.51.0"
+  }
+}
