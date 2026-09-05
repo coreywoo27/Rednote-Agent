@@ -4,4 +4,9 @@ login/status.json
 websurfing/output/
 comment/result.json
 upload/result.json
-
+.venv/
+__pycache__/
+*.pyc
+cookie.txt
+*.har
+*.db

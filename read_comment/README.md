@@ -96,3 +96,14 @@ data/xhs.db        # SQLite 原始数据(生成)
 data/corpus.jsonl  # 语料输出(生成)
 tests/             # 离线单测
 ```
+
+## 从已登录 Chrome 捕获 50 组训练样本
+
+独立浏览器加载或签名校验失败时，可用 Computer Use 在已登录 Chrome 的推荐页打开帖子，在 DevTools → Network 中筛选 `/comment/`，展开回复并导出 **Export HAR (sanitized)**。按批导入，每批后检查有效数量，达到 50 后停止展开和记录：
+
+```sh
+.venv/bin/python run_training.py --har data/training_run/comments-03.har data/training_run/comments-04.har --limit 50
+.venv/bin/python -m xhs_corpus export --db data/training_run/xhs.db --out data/training_data.jsonl
+```
+
+导入脚本复用原解析、SQLite 和导出逻辑，支持 HAR 的 base64 响应及重复导入；不足目标时退出码为 2，达到目标为 0。每条回复写入后计算过滤、去重后的数量，达到上限立即停止入库。纯内置表情编码（如 `[笑哭R]`）也会过滤。原始数据库可保留被过滤的评论，`training_data.jsonl` 只含有效配对；统计见同目录 `training_data.summary.json`。HAR 不要提交到公开仓库。

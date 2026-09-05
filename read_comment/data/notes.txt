@@ -1,7 +1,1 @@
-# 笔记链接列表:每行一个完整链接(从 rednote.com 浏览器地址栏复制,需自带 xsec_token 参数)
-# xhslink.com 短链也可以,程序会自动解析;# 开头为注释。
-#
-# 示例:
-# https://www.rednote.com/explore/xxxxxxxxxxxxxxxxxxxxxxxx?xsec_token=ABxxxxxxxx&xsec_source=pc_user
-#
-# 注意:xsec_token 有时效,收集链接后请尽快运行 crawl。
+

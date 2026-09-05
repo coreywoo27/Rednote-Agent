@@ -34,7 +34,8 @@ def _i(obj: dict, key: str) -> int:
 
 
 def _parse_user(c: dict) -> tuple[str, str]:
-    user = c.get("user") if isinstance(c.get("user"), dict) else {}
+    user = c.get("user") if isinstance(c.get("user"), dict) else c.get("user_info")
+    user = user if isinstance(user, dict) else {}
     user_id = _s(user, "user_id") or _s(c, "user_id")
     nickname = _s(user, "nickname") or _s(c, "nickname")
     return user_id, nickname
@@ -45,17 +46,19 @@ def parse_comment_obj(c: dict, note_id: str, parent_id: str | None) -> Comment |
     if not cid:
         return None
     user_id, nickname = _parse_user(c)
+    target = c.get("target_comment")
+    target = target if isinstance(target, dict) else {}
     return Comment(
         comment_id=cid,
         note_id=note_id,
         parent_id=parent_id,
-        reply_to_comment_id=_s(c, "reply_to_comment_id") or None,
+        reply_to_comment_id=_s(c, "reply_to_comment_id") or _s(target, "id") or None,
         content=_s(c, "content"),
         user_id=user_id,
         nickname=nickname,
         ip_location=_s(c, "ip_location"),
         like_count=_i(c, "like_count"),
-        create_time=_i(c, "time"),
+        create_time=_i(c, "time") or _i(c, "create_time"),
         raw=c,
     )
 
@@ -126,4 +129,6 @@ def clean_text(s: str) -> str:
 
 def has_text_content(s: str) -> bool:
     """去掉表情与空白后是否还有文字/数字,用于过滤纯表情、纯标点评论。"""
+    # Rednote serializes built-in emoji as text such as [笑哭R].
+    s = re.sub(r"\[[^\[\]\n]{1,30}R\]", "", s)
     return bool(re.search(r"\w", _EMOJI_RE.sub("", s), flags=re.UNICODE))

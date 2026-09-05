@@ -97,3 +97,21 @@ def test_has_text_content():
     assert not has_text_content("😀😀")
     assert not has_text_content("!!!???")
     assert not has_text_content("   ")
+
+
+def test_current_rednote_reply_fields():
+    payload = {"data": {"comments": [{
+        "id": "reply", "content": "这是文字回复", "create_time": 1787989136000,
+        "user_info": {"user_id": "user", "nickname": "用户"},
+        "target_comment": {"id": "previous-reply"},
+    }]}}
+    reply = parse_sub_page(payload, "note", "root")[0]
+    assert reply.parent_id == "root"
+    assert reply.reply_to_comment_id == "previous-reply"
+    assert reply.create_time == 1787989136000
+    assert (reply.user_id, reply.nickname) == ("user", "用户")
+
+
+def test_rednote_encoded_emoji():
+    assert not has_text_content("[笑哭R][合十R] 😂")
+    assert has_text_content("有文字[笑哭R]")
