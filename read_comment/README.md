@@ -1,11 +1,11 @@
 # xhs_corpus — RedNote (rednote.com) 评论 (comment + answer) 语料采集
 
-从 RedNote 国际版(rednote.com)笔记评论区构建机器学习语料:每条**一级评论**作为 `input`,其下**每条回复**单独作为 `output`,一对一条样本。
+从 RedNote 国际版(rednote.com)笔记评论区构建机器学习语料:每条**一级评论**作为 `input`,其下**确认直接回复该评论的每条子评论**单独作为 `output`,一对一条样本。
 
 架构要点:
 
 - **Playwright 真浏览器签名传输**:请求在 rednote.com 页面环境内发出,由站点自身的签名机制附加 `x-s`/`x-t` 等签名头,平台升级签名版本时无需改代码
-- **SQLite 全量原始存储** + JSONL 语料导出,支持断点续爬与事后重新配对
+- **SQLite 规则筛选后存储** + JSONL 语料导出,支持断点续爬与事后重新配对
 - **风控对策**:单线程、随机 2–5s 间隔、461 立即停机冷却、406/-1 明确报错
 
 > 仅限个人研究用途。请控制采集频率,勿对外分发原始数据或成品语料。
@@ -77,7 +77,7 @@ python3 -m venv .venv
 }
 ```
 
-默认过滤纯表情/无文字评论与长度 < 2 的样本,并精确去重 (input, output) 对(导出日志会给统计)。如需重新配对(如多轮对话结构),SQLite `comments` 表存有原始 JSON,可自行处理。
+采集与导出均执行 [评论采集规则](comment_rules.md)：正文含 `@`/`＠` 或无法确认直接回复根评论的内容不采集。默认还过滤纯表情/无文字评论与长度 < 2 的样本,并精确去重 (input, output) 对(导出日志会给统计)。如需重新配对(如多轮对话结构),SQLite `comments` 表存有原始 JSON,可自行处理。
 
 ## 配置
 
@@ -129,4 +129,4 @@ tests/             # 离线单测
 .venv/bin/python -m xhs_corpus export --db data/training_run/xhs.db --out data/training_data.jsonl
 ```
 
-导入脚本复用原解析、SQLite 和导出逻辑，支持 HAR 的 base64 响应及重复导入；不足目标时退出码为 2，达到目标为 0。每条回复写入后计算过滤、去重后的数量，达到上限立即停止入库。纯内置表情编码（如 `[笑哭R]`）也会过滤。原始数据库可保留被过滤的评论，`training_data.jsonl` 只含有效配对；统计见同目录 `training_data.summary.json`。HAR 不要提交到公开仓库。
+导入脚本复用原解析、SQLite 和导出逻辑，支持 HAR 的 base64 响应及重复导入；不足目标时退出码为 2，达到目标为 0。每条回复写入后计算过滤、去重后的数量，达到上限立即停止入库。纯内置表情编码（如 `[笑哭R]`）也会过滤。数据库可保留纯表情、过短或重复文本，但不入库含 @ 或回复关系不合格的评论；`training_data.jsonl` 只含有效配对；统计见同目录 `training_data.summary.json`。HAR 不要提交到公开仓库。

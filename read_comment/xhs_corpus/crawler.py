@@ -6,7 +6,7 @@ import logging
 
 from .client import RiskControlError, XhsApiError
 from .links import load_notes_file, resolve_note_ref
-from .parser import parse_comment_page, parse_sub_page, page_cursor
+from .parser import parse_comment_page, parse_sub_page, page_cursor, has_at_symbol
 from .store import Store
 
 log = logging.getLogger("xhs_corpus")
@@ -75,6 +75,8 @@ class Crawler:
                 len(tops), added, self._store.count_comments(note_id),
             )
             for top in tops:
+                if has_at_symbol(top.content):
+                    continue
                 sub_count = int(top.raw.get("sub_comment_count") or 0)
                 if sub_count > 0 and top.comment_id not in done_roots:
                     self._crawl_sub_thread(note_id, top, token)

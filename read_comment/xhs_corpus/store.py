@@ -7,7 +7,7 @@ import sqlite3
 import time
 from pathlib import Path
 
-from .parser import Comment
+from .parser import Comment, has_at_symbol, is_direct_reply
 from .links import NoteRef
 
 SCHEMA = """
@@ -114,23 +114,31 @@ class Store:
         if not comments:
             return 0
         now = _now()
-        rows = [
-            (
-                c.comment_id, c.note_id, c.parent_id, c.reply_to_comment_id,
-                c.content, c.user_id, c.nickname, c.ip_location,
-                c.like_count, c.create_time,
-                json.dumps(c.raw, ensure_ascii=False), now,
-            )
-            for c in comments
-        ]
         before = self.conn.total_changes
-        self.conn.executemany(
-            "INSERT OR IGNORE INTO comments("
-            "comment_id, note_id, parent_id, reply_to_comment_id, content,"
-            " user_id, nickname, ip_location, like_count, create_time, raw, crawled_at"
-            ") VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            rows,
-        )
+        # 根评论先入库，子评论必须找到同篇笔记中已接受的根评论。
+        for c in sorted(comments, key=lambda c: c.parent_id is not None):
+            if has_at_symbol(c.content):
+                continue
+            if c.parent_id is not None:
+                if not is_direct_reply(c.parent_id, c.comment_id, c.reply_to_comment_id, c.raw):
+                    continue
+                parent = self.conn.execute(
+                    "SELECT content FROM comments WHERE comment_id = ? AND note_id = ? AND parent_id IS NULL",
+                    (c.parent_id, c.note_id),
+                ).fetchone()
+                if parent is None or has_at_symbol(parent["content"] or ""):
+                    continue
+            # 内联预览单独审核，不把未通过规则的回复藏进根评论 raw。
+            raw = {key: value for key, value in c.raw.items() if key != "sub_comments"}
+            self.conn.execute(
+                "INSERT OR IGNORE INTO comments("
+                "comment_id, note_id, parent_id, reply_to_comment_id, content,"
+                " user_id, nickname, ip_location, like_count, create_time, raw, crawled_at"
+                ") VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (c.comment_id, c.note_id, c.parent_id, c.reply_to_comment_id,
+                 c.content, c.user_id, c.nickname, c.ip_location, c.like_count,
+                 c.create_time, json.dumps(raw, ensure_ascii=False), now),
+            )
         self.conn.commit()
         return self.conn.total_changes - before
 

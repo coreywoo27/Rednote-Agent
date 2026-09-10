@@ -11,7 +11,7 @@ class Comment:
     comment_id: str
     note_id: str
     parent_id: str | None  # None = 一级评论,否则为所属一级评论 id
-    reply_to_comment_id: str | None  # 楼中楼里"回复某条评论"的目标;无则回复根评论
+    reply_to_comment_id: str | None  # 楼中楼里"回复某条评论"的目标;缺失时不能确认直接回复对象
     content: str
     user_id: str
     nickname: str
@@ -132,3 +132,16 @@ def has_text_content(s: str) -> bool:
     # Rednote serializes built-in emoji as text such as [笑哭R].
     s = re.sub(r"\[[^\[\]\n]{1,30}R\]", "", s)
     return bool(re.search(r"\w", _EMOJI_RE.sub("", s), flags=re.UNICODE))
+
+
+def has_at_symbol(text: str) -> bool:
+    """正文中的半角/全角 @ 均排除，不删除符号后继续使用。"""
+    return "@" in text or "＠" in text
+
+
+def is_direct_reply(root_id: str, reply_id: str, reply_to: str | None, raw: dict) -> bool:
+    """必须有明确目标，且已知目标一致指向根评论。"""
+    target = raw.get("target_comment")
+    target = target if isinstance(target, dict) else {}
+    targets = [value for value in (reply_to, _s(raw, "reply_to_comment_id"), _s(target, "id")) if value]
+    return reply_id != root_id and bool(targets) and all(value == root_id for value in targets)

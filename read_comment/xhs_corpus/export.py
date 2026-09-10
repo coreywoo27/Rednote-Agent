@@ -6,7 +6,7 @@ import json
 import sqlite3
 from pathlib import Path
 
-from .parser import clean_text, has_text_content
+from .parser import clean_text, has_text_content, has_at_symbol, is_direct_reply
 
 # 每条一级评论的每条回复一行;元数据随样本输出,便于事后筛选/重新配对
 PAIR_SQL = """
@@ -17,6 +17,7 @@ SELECT c.comment_id          AS reply_id,
        c.ip_location         AS reply_ip,
        c.reply_to_comment_id AS reply_to,
        c.parent_id           AS root_id,
+       c.raw                 AS reply_raw,
        p.content             AS parent_content,
        p.like_count          AS parent_like,
        p.note_id             AS note_id
@@ -41,6 +42,8 @@ def export_corpus(db_path: str | Path, out_path: str | Path, min_len: int = 2) -
         "pairs": len(rows),
         "written": 0,
         "no_text": 0,
+        "at_symbol": 0,
+        "unconfirmed_reply": 0,
         "too_short": 0,
         "duplicate": 0,
     }
@@ -51,6 +54,16 @@ def export_corpus(db_path: str | Path, out_path: str | Path, min_len: int = 2) -
         for r in rows:
             inp = clean_text(r["parent_content"] or "")
             outp = clean_text(r["reply_content"] or "")
+            if has_at_symbol(inp) or has_at_symbol(outp):
+                stats["at_symbol"] += 1
+                continue
+            try:
+                raw = json.loads(r["reply_raw"] or "{}")
+            except (ValueError, TypeError):
+                raw = None
+            if not isinstance(raw, dict) or not is_direct_reply(r["root_id"], r["reply_id"], r["reply_to"], raw):
+                stats["unconfirmed_reply"] += 1
+                continue
             if not has_text_content(inp) or not has_text_content(outp):
                 stats["no_text"] += 1
                 continue

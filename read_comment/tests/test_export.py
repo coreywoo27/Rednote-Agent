@@ -6,7 +6,7 @@ from xhs_corpus.store import Store
 
 
 def mk(cid, content, parent=None, note="n1"):
-    return Comment(cid, note, parent, None, content, "u", "nick", "广东", 5, 1000, {})
+    return Comment(cid, note, parent, parent, content, "u", "nick", "广东", 5, 1000, {})
 
 
 def seed(db_path):
