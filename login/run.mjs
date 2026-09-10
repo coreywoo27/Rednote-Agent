@@ -86,7 +86,7 @@ async function recordState(state) {
 export async function runLogin(chrome) {
   await saveStatus({ ok: false, state: "pending", reason: "正在打开新标签页" });
   try {
-    await chrome.pressKey("super+t");
+    await chrome.pressKey(process.platform === "darwin" ? "cmd+t" : "super+t");
     const state = await chrome.getAXState({ disableDiffing: true, emit: false });
     await chrome.click(findShortcut(state));
     return await checkLogin(chrome);

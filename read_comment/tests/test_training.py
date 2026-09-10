@@ -12,7 +12,10 @@ def test_limit_counts_valid_unique_pairs_only(tmp_path):
         replies = [parse_comment_obj({"id": str(i), "content": s}, "note", "root") for i, s in enumerate(contents)]
         with pytest.raises(TargetReached):
             store.insert_comments(replies)
-        rows = [json.loads(line) for line in (tmp_path / "out.jsonl").read_text().splitlines()]
+        rows = [
+            json.loads(line)
+            for line in (tmp_path / "out.jsonl").read_text(encoding="utf-8").splitlines()
+        ]
         assert len(rows) == len({(r["input"], r["output"]) for r in rows}) == 50
         assert store.count_comments() == 54  # root + 50 valid + emoji + short + duplicate
     finally:

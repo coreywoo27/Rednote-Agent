@@ -13,9 +13,17 @@
 ## 安装
 
 ```powershell
+# Windows
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 .venv\Scripts\python -m playwright install chromium   # 本仓库已执行过
+```
+
+```sh
+# macOS / Linux
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m playwright install chromium
 ```
 
 需要 Python 3.11+。
@@ -34,6 +42,7 @@ python -m venv .venv
 ## 使用
 
 ```powershell
+# Windows
 # 1. 校验 Cookie 与签名链路(建议首次必跑)
 .venv\Scripts\python -m xhs_corpus validate
 
@@ -42,6 +51,13 @@ python -m venv .venv
 
 # 3. 导出 (comment, reply) 配对 JSONL
 .venv\Scripts\python -m xhs_corpus export
+```
+
+```sh
+# macOS / Linux
+.venv/bin/python -m xhs_corpus validate
+.venv/bin/python -m xhs_corpus crawl
+.venv/bin/python -m xhs_corpus export
 ```
 
 导出样本格式(`data/corpus.jsonl`,每行一个 JSON):
@@ -80,8 +96,15 @@ python -m venv .venv
 ## 测试
 
 ```powershell
+# Windows
 .venv\Scripts\python -m pip install -r requirements-dev.txt
 .venv\Scripts\python -m pytest tests -v
+```
+
+```sh
+# macOS / Linux
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/python -m pytest tests -v
 ```
 
 单测全部为离线 fixture,不发真实请求。拿到 Cookie 后建议先对一个笔记链接跑 `crawl` 冒烟。
