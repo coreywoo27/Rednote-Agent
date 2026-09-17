@@ -1,9 +1,10 @@
-"""Import comment-only Chrome HAR captures and stop at 50 valid training pairs."""
+"""Import comment-only Chrome HAR captures with total and per-post pair limits."""
 from __future__ import annotations
 
 import argparse
 import base64
 import json
+from collections import Counter
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
@@ -20,21 +21,31 @@ class TargetReached(Exception):
 
 
 class LimitedStore(Store):
-    def __init__(self, db, out, limit):
+    def __init__(self, db, out, limit, per_note=None):
         super().__init__(db)
         self.db, self.out, self.limit = db, out, limit
+        self.per_note = per_note
         self.written = export_corpus(db, out)["written"]
+        self.refresh_counts()
         if self.written > limit:
             raise ValueError("Existing database exceeds the target; select a new database.")
+        if per_note and any(count > per_note for count in self.note_counts.values()):
+            raise ValueError("Existing database exceeds the per-post target; select a new database.")
+
+    def refresh_counts(self):
+        self.note_counts = Counter(json.loads(line)["note_id"] for line in Path(self.out).read_text(encoding="utf-8").splitlines())
 
     def insert_comments(self, comments):
         added = 0
         for comment in comments:
             if self.written >= self.limit:
                 raise TargetReached
+            if self.per_note and self.note_counts[comment.note_id] >= self.per_note:
+                continue
             added += super().insert_comments([comment])
             if comment.parent_id:
                 self.written = export_corpus(self.db, self.out)["written"]
+                self.refresh_counts()
                 if self.written >= self.limit:
                     raise TargetReached
         return added
@@ -80,22 +91,24 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--har", nargs="+", required=True, help="Chronological, sanitized, comment-only HAR captures")
     ap.add_argument("--limit", type=int, default=50)
+    ap.add_argument("--per-note", type=int, help="Maximum valid pairs per post")
     ap.add_argument("--db", default="data/training_run/xhs.db")
     ap.add_argument("--out", default="data/training_data.jsonl")
     args = ap.parse_args()
-    if args.limit < 1:
+    if args.limit < 1 or (args.per_note is not None and args.per_note < 1):
         ap.error("--limit must be positive")
-    store = LimitedStore(args.db, args.out, args.limit)
+    store = LimitedStore(args.db, args.out, args.limit, args.per_note)
     try:
         import_har(args.har, store)
     except TargetReached:
         pass
     finally:
         stats = export_corpus(args.db, args.out)
-        summary = {"source": FEED, "method": "Chrome natural requests, sanitized HAR", "target": args.limit, **stats}
+        summary = {"source": FEED, "method": "Chrome natural requests, sanitized HAR", "target": args.limit, "per_note_limit": args.per_note, "note_counts": dict(store.note_counts), **stats}
         Path(args.out).with_suffix(".summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
         store.close()
     print(f"Saved {stats['written']}/{args.limit} pairs to {args.out}")
+    print("Per post:", dict(store.note_counts))
     return 0 if stats["written"] == args.limit else 2
 
 

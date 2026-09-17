@@ -20,3 +20,20 @@ def test_limit_counts_valid_unique_pairs_only(tmp_path):
         assert store.count_comments() == 54  # root + 50 valid + emoji + short + duplicate
     finally:
         store.close()
+
+
+def test_per_note_limit_preserves_balanced_posts(tmp_path):
+    store = LimitedStore(tmp_path / "balanced.db", tmp_path / "balanced.jsonl", 4, per_note=2)
+    try:
+        for note in ["a", "b"]:
+            store.insert_comments([parse_comment_obj({"id": f"root-{note}", "content": f"问题 {note}"}, note, None)])
+            replies = [parse_comment_obj({"id": f"{note}-{i}", "content": f"回复 {note} {i}", "target_comment": {"id": f"root-{note}"}}, note, f"root-{note}") for i in range(5)]
+            if note == "b":
+                with pytest.raises(TargetReached):
+                    store.insert_comments(replies)
+            else:
+                store.insert_comments(replies)
+        assert dict(store.note_counts) == {"a": 2, "b": 2}
+        assert store.written == 4
+    finally:
+        store.close()

@@ -130,3 +130,13 @@ tests/             # 离线单测
 ```
 
 导入脚本复用原解析、SQLite 和导出逻辑，支持 HAR 的 base64 响应及重复导入；不足目标时退出码为 2，达到目标为 0。每条回复写入后计算过滤、去重后的数量，达到上限立即停止入库。纯内置表情编码（如 `[笑哭R]`）也会过滤。数据库可保留纯表情、过短或重复文本，但不入库含 @ 或回复关系不合格的评论；`training_data.jsonl` 只含有效配对；统计见同目录 `training_data.summary.json`。HAR 不要提交到公开仓库。
+
+### 每篇 50 组，累计 500 组
+
+继续采集时将此前的 50 组作为第一篇保留，后续每批 HAR 导入使用同一个数据库，并同时指定总量和每帖上限：
+
+```sh
+.venv/bin/python run_training.py --har data/training_500/post10-c.har --db data/training_500/xhs.db --out data/training_data.jsonl --limit 500 --per-note 50
+```
+
+`--har` 换成刚导出的文件。每批导入后查看 `Per post`：单篇达到 50 后切换到下一篇，累计 500 后停止网络记录。本次结果为 10 篇 × 50 组；合并文件是 `data/training_data.jsonl`，分帖文件在 `data/training_500/by_note/`，来源和校验统计在 `data/training_data.summary.json`。
