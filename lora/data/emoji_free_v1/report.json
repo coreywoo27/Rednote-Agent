@@ -1,0 +1,44 @@
+{
+  "source": "/Users/woo/Documents/ChatGPT/小红书/post_training/data/collection_20260913/emoji_free.jsonl",
+  "source_sha256": "2648fe3466e5ca573f44bef5217a35e8c318699571ac4c9fad1369608b75cac3",
+  "seed": 42,
+  "normalization": "Unicode NFKC, casefold, remove all Unicode whitespace",
+  "split_unit": "normalized input",
+  "ratios": {
+    "train": 0.8,
+    "validation": 0.1,
+    "test": 0.1
+  },
+  "max_replies_per_normalized_input": 3,
+  "counts": {
+    "raw_pairs": 1229,
+    "invalid_empty_or_non_string_removed": 2,
+    "normalized_duplicate_pairs_removed": 5,
+    "pairs_after_deduplication": 1222,
+    "pairs_removed_by_input_cap": 237,
+    "retained_pairs": 985,
+    "unique_normalized_inputs": 712
+  },
+  "splits": {
+    "train": {
+      "pairs": 789,
+      "ratio": 0.8010152284263959,
+      "unique_normalized_inputs": 565
+    },
+    "validation": {
+      "pairs": 98,
+      "ratio": 0.09949238578680203,
+      "unique_normalized_inputs": 67
+    },
+    "test": {
+      "pairs": 98,
+      "ratio": 0.09949238578680203,
+      "unique_normalized_inputs": 80
+    }
+  },
+  "checks": {
+    "normalized_input_overlap_between_splits": 0,
+    "normalized_pair_duplicates_in_outputs": 0,
+    "maximum_replies_for_one_normalized_input": 3
+  }
+}

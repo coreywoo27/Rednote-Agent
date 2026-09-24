@@ -10,3 +10,6 @@ __pycache__/
 cookie.txt
 *.har
 *.db
+post_training/
+.pytest-cache/
+/lora/models/
