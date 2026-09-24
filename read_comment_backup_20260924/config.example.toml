@@ -1,0 +1,60 @@
+# RedNote(rednote.com)评论语料采集配置
+# 复制为 config.toml 后按需修改;所有项都有默认值,可不改。
+
+# Cookie 文件路径(内容为浏览器复制的 Cookie 字符串)。
+# 也可用环境变量 XHS_COOKIE,或命令行 --cookie 直接传入(优先级最高)。
+cookie_file = "data/cookie.txt"
+
+# 笔记链接列表(每行一个完整链接,需自带 xsec_token;短链亦可)
+# 可选:不创建该文件时,crawl 会直接从推荐流发现帖子(见 feed_limit)
+notes_file = "data/notes.txt"
+
+# 生成物路径
+db_path = "data/xhs.db"
+export_out = "data/corpus.jsonl"
+
+# 浏览器是否无头运行(风控排查时可设为 false 观察页面状态)
+headless = true
+
+# 传输策略: auto | fetch | xhr | manual
+# rednote.com 前端未给 window.fetch/XHR 挂签名拦截器,auto 会自动探测并锁定
+# 可用策略(实测为 manual);一般不需要改。
+transport = "auto"
+
+# 请求间隔(秒,随机取区间内的值)。宁慢勿快,过快易触发 461 风控。
+interval_min = 2.0
+interval_max = 5.0
+
+# 单次请求超时(秒)与网络错误重试次数(仅网络类错误重试;461/406 不重试)
+request_timeout = 20.0
+max_retries = 3
+
+# 语料导出:input/output 两侧文本长度小于该值的样本会被过滤
+export_min_len = 2
+
+# ---- 帖子详情 / 图片 / 高赞评论(export --mode notes)----
+
+# 推荐流渠道与每轮采集篇数:crawl 不提供 notes.txt 时,自动从推荐页发现
+# feed_limit 篇帖子(响应自带 xsec_token,无需手动收集链接)
+feed_channel = "homefeed_recommend"
+feed_limit = 10
+
+# 帖子图片下载目录(每帖一个子目录 data/images/<note_id>/),开启下载时生效
+images_dir = "data/images"
+download_images = true
+
+# 高赞评论条数:export 每帖导出的点赞最高的一级评论条数
+# crawl 侧也用它作为 harvest 兜底模式的采集量参考(3×top_k 封顶)
+top_k = 20
+
+# 一级评论点赞门槛:导出时只保留赞 ≥ 该值的评论(0 = 不过滤)
+# 例:1000 = 只导出爆款评论;帖子内容/图片不受影响,照常采集
+min_comment_likes = 0
+
+# 帖子点赞门槛:crawl 时点赞低于该值的笔记直接跳过(0 = 不过滤)
+# 只爬爆款帖时设置(如 1000);推荐流预筛 + 详情阶段双重把关
+min_note_likes = 0
+
+# 可选:与复制 Cookie 时所用浏览器一致的 UA。
+# 出现 406 时设置它有助于通过 a1/UA 一致性校验;留空使用 Playwright 默认 UA
+user_agent = ""

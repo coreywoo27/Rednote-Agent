@@ -1,0 +1,27 @@
+# RedNote-Codex-v2 配置(所有项都有默认值,按需修改)
+
+# 帖子点赞门槛:严格大于该值才入库
+min_note_likes = 1000
+
+# 一级评论点赞门槛:严格大于该值才参与 Top5
+min_comment_likes = 1000
+
+# 每篇帖子导出的一级评论条数上限
+top_k = 5
+
+# 每轮 crawl 从首页推荐流登记的合格帖子数上限
+feed_limit = 20
+
+# 推荐流频道 ID
+feed_channel = "homefeed_recommend"
+
+# 单篇笔记最多拉取的评论页数(防止异常翻页死循环)
+max_comment_pages = 100
+
+# 请求间隔(秒,区间内随机),过快易触发 461 风控
+interval_min = 2.0
+interval_max = 5.0
+
+# 生成物路径
+db_path = "data/v2.db"
+export_out = "data/corpus.jsonl"
