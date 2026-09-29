@@ -1,5 +1,5 @@
 # encoding: utf-8
-"""配置加载:config.toml 提供阈值与限速,.env 提供 COOKIES。"""
+"""配置加载:config.toml 提供阈值与限速,.env 提供 COOKIES 和 AI_API_KEY。"""
 
 from __future__ import annotations
 
@@ -23,10 +23,17 @@ class CrawlConfig:
     interval_max: float = 5.0
     db_path: str = "data/v2.db"
     export_out: str = "data/corpus.jsonl"
+    ai_api_base: str = "https://api.deepseek.com/v1"
+    ai_model: str = "deepseek-chat"
+    ai_prompt_file: str = "prompt.md"
+    ai_interval_min: float = 1.0
+    ai_interval_max: float = 3.0
 
     def __post_init__(self) -> None:
         if self.interval_max < self.interval_min:
             self.interval_max = self.interval_min
+        if self.ai_interval_max < self.ai_interval_min:
+            self.ai_interval_max = self.ai_interval_min
 
 
 def load_config(path: str = "config.toml") -> CrawlConfig:
@@ -42,3 +49,8 @@ def load_config(path: str = "config.toml") -> CrawlConfig:
 def load_cookies(env_file: str = ".env") -> str:
     load_dotenv(env_file)
     return os.getenv("COOKIES", "").strip()
+
+
+def load_ai_api_key(env_file: str = ".env") -> str:
+    load_dotenv(env_file)
+    return os.getenv("AI_API_KEY", "").strip()

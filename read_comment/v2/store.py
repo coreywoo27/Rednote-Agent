@@ -1,5 +1,5 @@
 # encoding: utf-8
-"""SQLite 存储:笔记与一级评论,支持去重与断点续爬。"""
+"""SQLite 存储:笔记与一级评论,支持去重、断点续爬与 AI 筛选状态。"""
 
 from __future__ import annotations
 
@@ -28,6 +28,8 @@ CREATE TABLE IF NOT EXISTS notes (
     error           TEXT NOT NULL DEFAULT '',
     comment_cursor  TEXT NOT NULL DEFAULT '',
     comments_done   INTEGER NOT NULL DEFAULT 0,
+    ai_status       TEXT NOT NULL DEFAULT 'pending',
+    ai_reason       TEXT NOT NULL DEFAULT '',
     created_at      REAL NOT NULL,
     updated_at      REAL NOT NULL
 );
@@ -40,12 +42,21 @@ CREATE TABLE IF NOT EXISTS comments (
     nickname    TEXT NOT NULL DEFAULT '',
     user_id     TEXT NOT NULL DEFAULT '',
     ip_location TEXT NOT NULL DEFAULT '',
-    create_time INTEGER
+    create_time INTEGER,
+    ai_status   TEXT NOT NULL DEFAULT 'pending',
+    ai_reason   TEXT NOT NULL DEFAULT ''
 );
 
 CREATE INDEX IF NOT EXISTS idx_notes_status ON notes(status);
 CREATE INDEX IF NOT EXISTS idx_comments_note ON comments(note_id, like_count DESC);
 """
+
+_MIGRATIONS = [
+    ("notes", "ai_status", "ALTER TABLE notes ADD COLUMN ai_status TEXT NOT NULL DEFAULT 'pending'"),
+    ("notes", "ai_reason", "ALTER TABLE notes ADD COLUMN ai_reason TEXT NOT NULL DEFAULT ''"),
+    ("comments", "ai_status", "ALTER TABLE comments ADD COLUMN ai_status TEXT NOT NULL DEFAULT 'pending'"),
+    ("comments", "ai_reason", "ALTER TABLE comments ADD COLUMN ai_reason TEXT NOT NULL DEFAULT ''"),
+]
 
 
 class Store:
@@ -54,7 +65,14 @@ class Store:
         self._conn = sqlite3.connect(db_path)
         self._conn.row_factory = sqlite3.Row
         self._conn.executescript(_SCHEMA)
+        self._migrate()
         self._conn.commit()
+
+    def _migrate(self) -> None:
+        for table, column, ddl in _MIGRATIONS:
+            columns = {row[1] for row in self._conn.execute(f"PRAGMA table_info({table})")}
+            if column not in columns:
+                self._conn.execute(ddl)
 
     def close(self) -> None:
         self._conn.close()
@@ -125,7 +143,35 @@ class Store:
         )
         self._conn.commit()
 
-    # ---- 评论 ----
+    # ---- AI 筛选 ----
+
+    def ai_pending_notes(self, retry_failed: bool = False) -> list:
+        statuses = "('pending', 'ai_fail')" if retry_failed else "('pending')"
+        return self._conn.execute(
+            f"SELECT * FROM notes WHERE status = 'done' AND ai_status IN {statuses} "
+            "ORDER BY created_at"
+        ).fetchall()
+
+    def set_note_ai_status(self, note_id: str, ai_status: str, ai_reason: str = "") -> None:
+        self._conn.execute(
+            "UPDATE notes SET ai_status = ?, ai_reason = ?, updated_at = ? WHERE note_id = ?",
+            (ai_status, ai_reason, time.time(), note_id),
+        )
+        self._conn.commit()
+
+    def set_comment_ai_status(self, comment_id: str, ai_status: str, ai_reason: str = "") -> None:
+        self._conn.execute(
+            "UPDATE comments SET ai_status = ?, ai_reason = ? WHERE comment_id = ?",
+            (ai_status, ai_reason, comment_id),
+        )
+        self._conn.commit()
+
+    def get_note_comments(self, note_id: str) -> list:
+        return self._conn.execute(
+            "SELECT * FROM comments WHERE note_id = ? ORDER BY like_count DESC",
+            (note_id,),
+        ).fetchall()
+
 
     def insert_comments(self, rows: list) -> int:
         if not rows:
@@ -153,13 +199,15 @@ class Store:
     def exportable_notes(self, min_note_likes: int) -> list:
         return self._conn.execute(
             "SELECT * FROM notes WHERE status = 'done' AND liked_count > ? "
-            "ORDER BY liked_count DESC",
+            "AND ai_status = 'pass' ORDER BY liked_count DESC",
             (min_note_likes,),
         ).fetchall()
 
     def top_comments(self, note_id: str, min_comment_likes: int, top_k: int) -> list:
         return self._conn.execute(
             "SELECT * FROM comments WHERE note_id = ? AND like_count > ? "
-            "ORDER BY like_count DESC LIMIT ?",
+            "AND ai_status = 'pass' ORDER BY like_count DESC LIMIT ?",
             (note_id, min_comment_likes, top_k),
         ).fetchall()
+
+
