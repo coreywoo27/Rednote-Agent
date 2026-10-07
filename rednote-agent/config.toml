@@ -1,0 +1,42 @@
+[session]
+max_notes = 10
+max_comments = 3
+max_errors = 3
+db_path = "data/agent.db"
+dry_run = true
+
+[discovery]
+source = "homefeed" # homefeed 或 search
+channel = "homefeed_recommend"
+query = ""
+max_pages = 3
+page_size = 20
+min_likes = 1000 # 大于或等于
+note_types = ["normal"] # 视频可设为 video；目前只分析文字和封面
+include_keywords = [] # 任意一个命中标题/正文/标签
+exclude_keywords = ["广告", "抽奖"]
+
+[rate]
+interval_min = 5.0
+interval_max = 10.0
+comment_interval_min = 30.0
+comment_interval_max = 60.0
+
+[platform]
+read_comment_path = "../read_comment"
+login = "cookie" # cookie / qrcode / phone
+request_timeout = 30.0
+
+[model]
+backend = "openai" # openai（HF 模型的兼容服务）/ huggingface（本地权重）
+name = "Qwen/Qwen3-VL-4B-Instruct"
+api_base = "http://localhost:8000/v1"
+temperature = 0.7
+max_new_tokens = 256
+timeout = 90.0
+max_images = 2
+max_text_chars = 6000
+max_comment_chars = 200
+min_confidence = 0.7
+device = "auto" # huggingface: auto / cpu / mps / cuda
+

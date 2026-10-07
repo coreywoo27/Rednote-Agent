@@ -1,0 +1,7 @@
+[
+  {"note_id":"demo-coffee","title":"周末做了一杯咖啡","text":"第一次尝试拉花，终于有点形状了。","likes":2300,"note_type":"normal"},
+  {"note_id":"demo-cat","title":"猫咪占领了我的键盘","text":"每次准备工作，它就准时坐到键盘上。","likes":5800,"note_type":"normal"},
+  {"note_id":"demo-empty","title":"随手记录","text":"","likes":1500,"note_type":"normal"},
+  {"note_id":"demo-ad","title":"广告抽奖","text":"转发抽奖。","likes":9000,"note_type":"normal"},
+  {"note_id":"demo-low","title":"低赞帖子","text":"记录一下。","likes":10,"note_type":"normal"}
+]

@@ -1,0 +1,3 @@
+include main.py config.toml .env.example uv.lock
+recursive-include docs *.md
+recursive-include tests *.py
