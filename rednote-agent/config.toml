@@ -29,14 +29,13 @@ request_timeout = 30.0
 
 [model]
 backend = "openai" # openai（HF 模型的兼容服务）/ huggingface（本地权重）
-name = "Qwen/Qwen3-VL-4B-Instruct"
-api_base = "http://localhost:8000/v1"
+name = "deepseek-chat"
+api_base = "https://api.deepseek.com/v1"
 temperature = 0.7
 max_new_tokens = 256
 timeout = 90.0
-max_images = 2
+max_images = 0
 max_text_chars = 6000
 max_comment_chars = 200
 min_confidence = 0.7
 device = "auto" # huggingface: auto / cpu / mps / cuda
-

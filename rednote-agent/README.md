@@ -1,8 +1,8 @@
 # RedNote Agent
 
-基于 LangGraph 的小红书阅读与评论 agent。原始构想完整保存在
-[docs/original-brief.md](docs/original-brief.md)，可行性评估与方案修订见
-[docs/architecture.md](docs/architecture.md)。
+基于 LangGraph 的小红书阅读与评论 agent。可行性评估、方案修订和安全边界见
+[docs/architecture.md](docs/architecture.md)，工程细节见
+[docs/implementation.md](docs/implementation.md)。
 
 流程：登录 → 按规则发现帖子 → 读取正文与图片 → 模型选择 `comment` / `exit`
 → 保存草稿或发布 → 清除本篇状态 → 下一篇 → 达到上限后结束会话。

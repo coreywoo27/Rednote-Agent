@@ -13,3 +13,12 @@ cookie.txt
 post_training/
 .pytest-cache/
 /lora/models/
+backups/
+.pytest_cache/
+.ruff_cache/
+rednote-agent/.pytest-tmp/
+rednote-agent/test-tmp/
+read_comment/_preview.txt
+rednote-agent/.tmp_read.py
+.env
+data/
