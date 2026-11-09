@@ -1,4 +1,4 @@
-# Rednote-Codex
+# Rednote-Agent
 
 这是一个围绕小红书内容采集、语料准备和受控评论 Agent 的实验仓库。
 
